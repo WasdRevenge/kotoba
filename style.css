@@ -4,7 +4,6 @@ body{margin:0;background:var(--bg);color:var(--testo);font-family:"Hiragino Kaku
 header,main{max-width:32rem;margin:0 auto;padding:1rem}
 header{display:flex;align-items:center;gap:.75rem}
 header img{width:2.5rem}
-#navAccount{margin-left:auto}
 .marchio{display:flex;align-items:center;gap:.75rem;border:0;background:none;padding:0;color:var(--testo)}
 main{display:grid;gap:1rem}
 h1,h2,p{margin:0}
@@ -38,3 +37,9 @@ dialog::backdrop{background:rgb(22 35 59 / .6)}
 button.set{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 button.set.fatto{border:.25rem solid var(--verde)}
 .percentuale{color:var(--verde);background:#fff;border-radius:.25rem;padding:0 .4rem}
+#lingua{margin-left:auto;position:relative}
+#lingua summary{display:flex;align-items:center;min-height:3rem;cursor:pointer;list-style:none}
+#lingua summary::-webkit-details-marker{display:none}
+#lingua img{width:2rem;height:auto;vertical-align:middle;border:.06rem solid var(--linea)}
+#lingua div{position:absolute;right:0;z-index:1;display:grid;gap:.25rem;background:#fff;padding:.25rem;border:.125rem solid var(--blu);border-radius:.5rem}
+#lingua div button{border:0;white-space:nowrap;text-align:left}

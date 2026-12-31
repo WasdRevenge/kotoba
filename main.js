@@ -17,6 +17,12 @@ const N5 = {
 "Aggettivi":"大きい,おおきい,grande|小さい,ちいさい,piccolo|新しい,あたらしい,nuovo|古い,ふるい,vecchio|高い,たかい,alto o caro|安い,やすい,economico|暑い,あつい,caldo|寒い,さむい,freddo|長い,ながい,lungo|短い,みじかい,corto"
 };
 const SET = Object.fromEntries(Object.entries(N5).map(([n,s]) => [n, s.split("|").map(r => { const [k,a,i] = r.split(","); return {k,a,i}; })]));
+// Significati nella lingua scelta
+if (colonna !== undefined)
+  for (const [n, parole] of Object.entries(SET)) {
+    const tradotti = PAROLE[n]?.[colonna + 1].split("|");
+    parole.forEach((p, i) => p.i = tradotti?.[i] ?? p.i);
+  }
 const app = document.getElementById("app");
 const scelti = new Set();
 let utente = null, ascoltoLibero = true;
@@ -51,13 +57,13 @@ const mostra = (...n) => { app.replaceChildren(...n); scrollTo(0,0); };
 const mescola = a => { a = [...a]; for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
 function play(p) {
   const b = btn("", () => {
-    if (!window.speechSynthesis) return alert("Audio non disponibile su questo browser");
+    if (!window.speechSynthesis) return alert(T("Audio non disponibile su questo browser"));
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(p.a);
     u.lang = "ja-JP"; u.rate = .8;
     speechSynthesis.speak(u);
   }, "play");
-  b.ariaLabel = "Ascolta la pronuncia";
+  b.ariaLabel = T("Ascolta la pronuncia");
   return b;
 }
 
@@ -87,9 +93,9 @@ function home() {
   dimenticaTest();
   const parole = () => [...scelti].flatMap(n => SET[n]);
   const vai = btn("", () => test(mescola(parole())), "primario");
-  const aggiorna = () => { vai.textContent = `Inizia il test (${parole().length} parole)`; vai.disabled = !scelti.size; };
+  const aggiorna = () => { vai.textContent = T("Inizia il test ({0} parole)", parole().length); vai.disabled = !scelti.size; };
   const lista = el("div", {className:"lista"}, ...Object.keys(SET).map(n => {
-    const b = btn(`${n} (${SET[n].length})`, () => {
+    const b = btn(`${nomeSet(n)} (${SET[n].length})`, () => {
       scelti.has(n) ? scelti.delete(n) : scelti.add(n);
       b.ariaPressed = scelti.has(n); aggiorna();
     });
@@ -103,9 +109,9 @@ function home() {
   }));
   const check = el("input", {type:"checkbox", checked:ascoltoLibero, onchange:() => ascoltoLibero = check.checked});
   aggiorna();
-  mostra(el("h1", {id:"titoloHome", textContent:"Scegli i set"}),
+  mostra(el("h1", {id:"titoloHome", textContent:T("Scegli i set")}),
     el("div", {className:"livelli"}, ...["N5","N4","N3","N2","N1"].map(l => el("button", {textContent:l, disabled:l !== "N5", className:l === "N5" ? "primario" : ""}))),
-    lista, el("p", {}, check, " Audio disponibile prima di rispondere"), vai);
+    lista, el("p", {}, check, T(" Audio disponibile prima di rispondere")), vai);
 }
 
 function test(domande, n = 0, errori = []) {
@@ -115,7 +121,7 @@ function test(domande, n = 0, errori = []) {
     const p = domande[n];
     const altre = mescola([...new Set([...mescola(domande), ...mescola(tutte)].map(x => x.a))].filter(a => a !== p.a)).slice(0,3);
     const audio = play(p); audio.disabled = !ascoltoLibero;
-    const avanti = btn("Avanti", () => ++n < domande.length ? domanda() : fine(), "primario");
+    const avanti = btn(T("Avanti"), () => ++n < domande.length ? domanda() : fine(), "primario");
     avanti.hidden = true;
     const opz = el("div", {className:"opzioni"}, ...mescola([p.a, ...altre]).map(a => btn(a, e => {
       for (const b of opz.children) { b.disabled = true; if (b.textContent === p.a) { b.className = "giusta"; b.append(" ✓"); } }
@@ -125,9 +131,9 @@ function test(domande, n = 0, errori = []) {
     })));
     const significato = el("p", {className:"significato"});
     significato.setAttribute("role","status");
-    const aiuto = btn("Aiuto: mostra il significato", () => { significato.textContent = p.i; aiuto.disabled = true; });
-    mostra(el("p", {textContent:`Domanda ${n+1} di ${domande.length}`}), audio, significato,
-      el("h1", {className:"kanji", lang:"ja", textContent:p.k}), opz, aiuto, avanti, btn("Esci", home));
+    const aiuto = btn(T("Aiuto: mostra il significato"), () => { significato.textContent = p.i; aiuto.disabled = true; });
+    mostra(el("p", {textContent:T("Domanda {0} di {1}", n+1, domande.length)}), audio, significato,
+      el("h1", {className:"kanji", lang:"ja", textContent:p.k}), opz, aiuto, avanti, btn(T("Esci"), home));
   }
   n < domande.length ? domanda() : fine();
 
@@ -143,16 +149,16 @@ function test(domande, n = 0, errori = []) {
       .map(([set_nome, parole]) => ({set_nome, percentuale:Math.round(parole.filter(p => !sbagliate.has(p)).length / parole.length * 100)}));
     for (const r of righe) fatti[r.set_nome] = r.percentuale;
     if (utente && righe.length) supa.from("risultati").insert(righe).then(({error}) => {
-      if (error) esitoSalvataggio.textContent = "Risultato non salvato: controlla la connessione.";
+      if (error) esitoSalvataggio.textContent = T("Risultato non salvato: controlla la connessione.");
     });
-    mostra(el("h1", {textContent:"Test completato"}), el("p", {className:"voto", textContent:perc + "%"}),
-      el("p", {textContent:`Esatte: ${ok}, sbagliate: ${errori.length}`}), esitoSalvataggio,
+    mostra(el("h1", {textContent:T("Test completato")}), el("p", {className:"voto", textContent:perc + "%"}),
+      el("p", {textContent:T("Esatte: {0}, sbagliate: {1}", ok, errori.length)}), esitoSalvataggio,
       ...errori.map(({p,scelta}) => el("div", {className:"box"},
         el("h2", {lang:"ja", textContent:`${p.k} (${p.i})`}),
         el("span", {className:"no", textContent:"✗ " + scelta}),
         el("span", {className:"si", textContent:"✓ " + p.a}), play(p))),
-      ...(errori.length ? [btn("Ripeti solo gli errori", () => test(mescola(errori.map(e => e.p))), "primario")] : []),
-      btn("Torna ai set", home));
+      ...(errori.length ? [btn(T("Ripeti solo gli errori"), () => test(mescola(errori.map(e => e.p))), "primario")] : []),
+      btn(T("Torna ai set"), home));
   }
 }
 
@@ -164,15 +170,15 @@ function campo(testo, type) {
 function finestraChiave(chiave, chiudi) {
   const stato = el("p"); stato.setAttribute("role","status");
   const copia = btn("", async () => {
-    try { await navigator.clipboard.writeText(chiave); stato.textContent = "Chiave copiata"; }
-    catch { stato.textContent = "Copia non riuscita: seleziona la chiave e copiala a mano."; }
+    try { await navigator.clipboard.writeText(chiave); stato.textContent = T("Chiave copiata"); }
+    catch { stato.textContent = T("Copia non riuscita: seleziona la chiave e copiala a mano."); }
   }, "copia");
-  copia.ariaLabel = "Copia la chiave";
+  copia.ariaLabel = T("Copia la chiave");
   const d = el("dialog", {oncancel:e => e.preventDefault()},
-    el("h2", {textContent:"La tua chiave"}),
+    el("h2", {textContent:T("La tua chiave")}),
     el("div", {className:"riga"}, el("span", {className:"chiave", textContent:chiave}), copia),
-    el("p", {textContent:"Da salvare per effettuare la modifica della password."}), stato,
-    btn("Ho capito", () => { d.close(); d.remove(); chiudi(); }, "primario"));
+    el("p", {textContent:T("Da salvare per effettuare la modifica della password.")}), stato,
+    btn(T("Ho capito"), () => { d.close(); d.remove(); chiudi(); }, "primario"));
   document.body.append(d);
   d.showModal();
 }
@@ -200,7 +206,7 @@ const emailDi = nome => `${nome.trim().toLowerCase()}@kotoba.example.com`;
 
 async function server(corpo) {
   const {data, error} = await supa.functions.invoke("account", {body:corpo});
-  if (error) return {errore:"Server non raggiungibile. Riprova."};
+  if (error) return {errore:T("Server non raggiungibile. Riprova.")};
   return data;
 }
 
@@ -210,56 +216,57 @@ async function entra(nome, password) {
 }
 
 async function paginaUtente() {
-  const contenuto = el("div", {className:"lista"}, el("p", {textContent:"Carico i risultati..."}));
-  mostra(el("h1", {textContent:"Ciao " + utente.nome}), contenuto, btn("Torna ai set", home),
-    btn("Esci dall'account", async () => { await supa.auth.signOut(); utente = null; account(); }));
+  const contenuto = el("div", {className:"lista"}, el("p", {textContent:T("Carico i risultati...")}));
+  mostra(el("h1", {textContent:T("Ciao {0}", utente.nome)}), contenuto, btn(T("Torna ai set"), home),
+    btn(T("Esci dall'account"), async () => { await supa.auth.signOut(); utente = null; account(); }));
   const {data, error} = await supa.from("risultati").select("set_nome, percentuale").order("id");
-  if (error) return contenuto.replaceChildren(el("p", {className:"no", textContent:"Impossibile caricare i risultati."}));
+  if (error) return contenuto.replaceChildren(el("p", {className:"no", textContent:T("Impossibile caricare i risultati.")}));
   // Per ogni set vale l'ultimo risultato
   const fatti = Object.fromEntries(data.map(r => [r.set_nome, r.percentuale]));
   const righe = Object.keys(SET).filter(n => n in fatti).map(n => el("div", {className:"box"},
-    el("h2", {textContent:n}),
-    el("p", {textContent:`Risposte corrette: ${fatti[n]}%`}),
-    btn("Nuovo test", () => test(mescola(SET[n])), "primario")));
-  contenuto.replaceChildren(...(righe.length ? righe : [el("p", {textContent:"Non hai ancora completato nessun set."})]));
+    el("h2", {textContent:nomeSet(n)}),
+    el("p", {textContent:T("Risposte corrette: {0}%", fatti[n])}),
+    btn(T("Nuovo test"), () => test(mescola(SET[n])), "primario")));
+  contenuto.replaceChildren(...(righe.length ? righe : [el("p", {textContent:T("Non hai ancora completato nessun set.")})]));
 }
 
 function account() {
   dimenticaTest();
   if (utente) return paginaUtente();
-  const [ln, nome] = campo("Nome utente", "text"), [lp, password] = campo("Password", "password");
+  const [ln, nome] = campo(T("Nome utente"), "text"), [lp, password] = campo(T("Password"), "password");
   const esito = messaggio();
-  const crea = btn("Crea account", async () => {
-    if (!/^[a-z0-9_]{3,20}$/i.test(nome.value.trim())) return esito.textContent = "Nome utente: da 3 a 20 caratteri, solo lettere, numeri e _.";
-    if (password.value.length < 8) return esito.textContent = "La password deve avere almeno 8 caratteri.";
-    if (offensivo(nome.value)) return esito.textContent = "Questo nome utente non è consentito. Scegline un altro.";
+  const crea = btn(T("Crea account"), async () => {
+    if (!/^[a-z0-9_]{3,20}$/i.test(nome.value.trim())) return esito.textContent = T("Nome utente: da 3 a 20 caratteri, solo lettere, numeri e _.");
+    if (password.value.length < 8) return esito.textContent = T("La password deve avere almeno 8 caratteri.");
+    if (offensivo(nome.value)) return esito.textContent = T("Questo nome utente non è consentito. Scegline un altro.");
     crea.disabled = true; esito.textContent = "";
     const r = await server({azione:"crea", nome:nome.value.trim(), password:password.value});
-    if (r.errore) { crea.disabled = false; return esito.textContent = r.errore; }
+    if (r.errore) { crea.disabled = false; return esito.textContent = T(r.errore); }
     await entra(nome.value, password.value);
     finestraChiave(r.chiave, account);
   }, "primario");
-  const accedi = btn("Accedi", async () => {
+  const accedi = btn(T("Accedi"), async () => {
     if (await entra(nome.value, password.value)) account();
-    else esito.textContent = "Accesso non riuscito: controlla nome utente, password e connessione.";
+    else esito.textContent = T("Accesso non riuscito: controlla nome utente, password e connessione.");
   });
-  mostra(el("h1", {textContent:"Account"}), ln, lp, crea, accedi,
-    btn("Password dimenticata?", recupero, "link"), esito);
+  mostra(el("h1", {textContent:T("Account")}), ln, lp, crea, accedi,
+    btn(T("Password dimenticata?"), recupero, "link"), esito);
 }
 
 function recupero() {
-  const [ln, nome] = campo("Nome utente", "text"), [lk, chiave] = campo("Chiave", "text"), [lp, password] = campo("Nuova password", "password");
+  const [ln, nome] = campo(T("Nome utente"), "text"), [lk, chiave] = campo(T("Chiave"), "text"), [lp, password] = campo(T("Nuova password"), "password");
   const esito = messaggio();
-  mostra(el("h1", {textContent:"Password dimenticata"}), ln, lk, lp,
-    btn("Cambia password", async () => {
-      if (password.value.length < 8) return esito.textContent = "La password deve avere almeno 8 caratteri.";
+  mostra(el("h1", {textContent:T("Password dimenticata")}), ln, lk, lp,
+    btn(T("Cambia password"), async () => {
+      if (password.value.length < 8) return esito.textContent = T("La password deve avere almeno 8 caratteri.");
       const r = await server({azione:"recupera", nome:nome.value.trim(), chiave:chiave.value.trim(), password:password.value});
-      if (r.errore) return esito.textContent = r.errore;
+      if (r.errore) return esito.textContent = T(r.errore);
       await entra(nome.value, password.value);
       account();
-    }, "primario"), btn("Indietro", account), esito);
+    }, "primario"), btn(T("Indietro"), account), esito);
 }
 
+menuLingua();
 document.getElementById("navHome").onclick = home;
 document.getElementById("navAccount").onclick = account;
 avvia();
