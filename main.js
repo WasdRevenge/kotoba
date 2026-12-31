@@ -114,12 +114,36 @@ function home() {
     lista, el("p", {}, check, T(" Audio disponibile prima di rispondere")), vai);
 }
 
+// Parole giapponesi vere, usate solo come risposte sbagliate
+const SIMILI = ("かっこう がっき がくねん がくし ぎんか いき えび えき かき かぎ びよういん びょうき びょうしつ しょかん たいしかん びじゅつかん りょかん "+
+"こうばい こうかん こうこう くうこう こうえい こうじょう ゆうき ゆき ゆめ あき あさ あし あめ いか いけ いす いし いと いぬ うみ うた うし おか おと "+
+"かお かぜ かみ かめ かわ くつ くに くも こえ こい さけ さる しお しか しま すし そら たこ たな つき つくえ とり なつ なし にわ ねこ はこ はし はな はる "+
+"ひる ふね ふゆ へや ほし まち まど みせ みち みみ むし むら もり やま ゆか よる ちゅうもん せんもん しつれい しゅくはく きょうし きょうかい きょねん "+
+"きんじょ ぎゅうにく しょくじ じしん じてん じどう でんわ でんき てんき げんき げんかん せんしゅう せんたく りょこう りゅうがく しけい しげん "+
+"べんごし べんとう おちば おじさん おじいさん おばさん おばあさん ようび ようじ きっと きって きいて いって いっぱい いっぽん さっか ざっし しゅじん しゅじゅつ").split(" ");
+
+function somiglianza(x, y) {
+  const uguali = [...x].filter((ch, i) => ch === y[i]).length;
+  const comuni = [...x].filter(ch => y.includes(ch)).length;
+  // tenten e kana piccoli contano come quasi uguali
+  const base = t => t.normalize("NFD").replace(/[\u3099\u309a]/g, "").replace(/[ゃゅょっ]/g, c => ({"ゃ":"や","ゅ":"ゆ","ょ":"よ","っ":"つ"})[c]);
+  const suono = [...base(x)].filter(ch => base(y).includes(ch)).length;
+  return uguali * 2 + comuni + suono - Math.abs(x.length - y.length) * 2;
+}
+function sbagliate(giusta, letture) {
+  const tutte = mescola([...new Set([...letture, ...SIMILI])].filter(a => a !== giusta));
+  if ([...giusta].length === 1) return tutte.slice(0,3);   // parole cortissime: a caso
+  tutte.sort((x, y) => somiglianza(y, giusta) - somiglianza(x, giusta));
+  // 3 scelte tra le 4 più simili, per non avere sempre le stesse
+  return mescola(tutte.slice(0,4)).slice(0,3);
+}
+
 function test(domande, n = 0, errori = []) {
   const tutte = Object.values(SET).flat();
   function domanda() {
     salvaTest(domande, n, errori);
     const p = domande[n];
-    const altre = mescola([...new Set([...mescola(domande), ...mescola(tutte)].map(x => x.a))].filter(a => a !== p.a)).slice(0,3);
+    const altre = sbagliate(p.a, tutte.map(x => x.a));
     const audio = play(p); audio.disabled = !ascoltoLibero;
     const avanti = btn(T("Avanti"), () => ++n < domande.length ? domanda() : fine(), "primario");
     avanti.hidden = true;
